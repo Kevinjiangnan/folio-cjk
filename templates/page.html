@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="stylesheet" href="theme/tokens.css">
+<link rel="stylesheet" href="theme/typography.css">
+<link rel="stylesheet" href="theme/layout.css">
+<link rel="stylesheet" href="theme/components.css">
+<script>window.FOLIO_CONFIG = {{CONFIG_JSON}};</script>
+</head>
+<body>
+<header class="mainnav">
+  <strong data-zh="{{TITLE_ZH}}" data-en="{{TITLE_EN}}">{{TITLE_ZH}}</strong>
+  <nav class="chapnav">{{CHAPTER_NAV}}</nav>
+  <div class="lang-toggle" role="group" aria-label="Language">
+    <button data-lang="zh" aria-pressed="true">中文</button>
+    <button data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <button class="btn" data-drawer-open data-zh="目錄" data-en="Contents">目錄</button>
+</header>
+
+<section class="hero">
+  <p class="kick" data-zh="雙語城市讀本範本" data-en="Bilingual City Reader Template">雙語城市讀本範本</p>
+  <h1 class="display" data-zh="紙上的城市" data-en="A City on Paper">紙上的城市</h1>
+  <p class="lede" data-zh="hero、letter、spread、chrono、tiles——五種版式模組，一套中英雙語排版系統。" data-en="Hero, letter, spread, chrono, tiles — five layout modules, one bilingual typesetting system.">hero、letter、spread、chrono、tiles——五種版式模組，一套中英雙語排版系統。</p>
+</section>
+
+<main>{{CHAPTERS}}</main>
+
+<footer class="foot">
+  <span data-zh="folio-cjk · MIT 授權 · 示例文字為原創" data-en="folio-cjk · MIT licensed · sample text is original">folio-cjk · MIT 授權 · 示例文字為原創</span>
+</footer>
+
+<aside class="drawer" aria-label="Contents">
+  <p class="kick" data-zh="目錄" data-en="Contents">目錄</p>
+  <nav class="chapnav">{{CHAPTER_NAV}}</nav>
+</aside>
+<div class="scrim"></div>
+
+<div class="lb" role="dialog" aria-modal="true" aria-label="Image viewer">
+  <button class="lb-close" aria-label="Close">×</button>
+  <figure><img alt=""><figcaption class="caption"></figcaption></figure>
+</div>
+
+<script type="module" src="runtime/reader.js"></script>
+</body>
+</html>
