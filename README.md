@@ -31,8 +31,10 @@ python3 -m http.server -d dist 8000   # open http://localhost:8000
 
 ```
 theme/      tokens.css · typography.css · layout.css · components.css
+           fonts/（Noto Serif TC 演示子集 woff2 + fonts.css，已掛載）
 runtime/    reader.js（雙語切換／章節／篩選／抽屜／燈箱／字體懶載入）
 content/    config.json + data.json + chapter-*.md（front-matter + 中英段落）
+           images/（3 張原創演示 SVG）
 templates/  page.html
 scripts/    build.py · subset_fonts.py · optimize_images.py
 ```
@@ -48,14 +50,18 @@ scripts/    build.py · subset_fonts.py · optimize_images.py
 什麼模組，`build.py` 不寫死任何示例數據。spread 的圖片、圖注與正文，
 年表條目、圖磚與篩選標籤、價格表行列都在該文件裏改。
 
-圖片放 `content/images/`，跑 `scripts/optimize_images.py` 生成
-800/1600 WebP（原圖不進發布分支）。
+演示自帶 3 張原創 SVG 在 `content/images/`（spread 對頁圖 + 圖磚圖，
+燈箱可直接點開）。換自己的圖片也放這裏，跑 `scripts/optimize_images.py`
+生成 800/1600 WebP（原圖不進發布分支）。
 
 ## 字體子集（Windows／Mac 預覽一致）
 
 不掛子集時，Windows 回退微軟正黑體、Mac 回退宋體／蘋方，同一頁字形、
-字寬、斷行都不一致。掛一份精簡 Noto Serif TC 子集即可統一；倉庫不附
-字體源文件（數 MB，不要提交），步驟：
+字寬、斷行都不一致。演示已自帶一份精簡 Noto Serif TC 子集
+（`theme/fonts/noto-serif-tc.subset.woff2`，僅演示用字，
+`content/config.json` 的 `fontCss` 已指向 `theme/fonts/fonts.css`），
+Windows／Mac 預覽一致。倉庫不附字體源文件（數 MB，不要提交）；
+換內容出現新字後，按下面步驟重跑子集：
 
 ```bash
 # 1. 從 Google Fonts 下載 Noto Serif TC（及需要的 Noto Sans TC）
@@ -63,7 +69,7 @@ pip install fonttools brotli
 python3 scripts/build.py   # 先構建，子集按 dist + content 實際用字掃描
 python3 scripts/subset_fonts.py --font path/to/NotoSerifTC.ttf
 #    產出 theme/fonts/noto-serif-tc.subset.woff2（通常數十 KB）+ fonts.css
-# 2. content/config.json 設 "fontCss": "theme/fonts/fonts.css"，再構建
+# 2. 確認 content/config.json 的 "fontCss": "theme/fonts/fonts.css"（演示已設），再構建
 python3 scripts/build.py
 ```
 
@@ -72,12 +78,20 @@ python3 scripts/build.py
 ## 排版要點
 
 - 配色 `#eee4cf / #f5eddd / #d8c8a9 / #1d1d1a`，紅藍綠黃點綴，SVG 紙紋噪點
+- 插圖配色須與頁面配色匹配：選圖／製圖先對紙面底色與點綴色，
+  圖片當圖版處理（編號＋出處＋圖注），不貼與版面脫節的素材圖
 - `line-break: strict`、`text-justify: inter-character`、
   正文只用 `text-spacing-trim: space-all`（漸進）收標點空隙，
   `palt`/`halt` 標點擠壓只用於標題，避免兩端對齊正文字距發擠
 - 中文正文 1.9 / 36em，英文 1.65 / 62ch；32px 以下中文標題正字距
 - 年表與價格表 `tabular-nums`；四個斷點 640 / 900 / 1200 / 1440
 - 字體配對：Noto Serif TC（展示＋正文）× Noto Sans TC（標籤／導航／圖注）
+
+## 參考示例
+
+- [動畫批評日刊 · Anime Critique Daily](https://anime-critique-daily.onthrees.workers.dev)
+  ——參考本設計風格做的刊物站：紙面底＋朱紅、超大刊名配豎排字、
+  英文眉題、圖片作圖版（編號＋出處）、插圖配色與頁面配色匹配
 
 ## 授權
 
