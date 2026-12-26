@@ -2,10 +2,22 @@
 """Build folio-cjk: render content/*.md + content/config.json into dist/.
 
 Stdlib only. Markdown support is intentionally small: front-matter,
-paragraphs, ## headings, > blockquotes, - lists. Bilingual paragraphs:
-a paragraph containing CJK goes to the zh block, pure-Latin to en; both
-are emitted with data-zh/data-en toggling handled by runtime/reader.js
-via paired .prose blocks shown/hidden by html[lang].
+paragraphs, ## headings, > blockquotes, - lists.
+
+Bilingual paragraphs use explicit language markers, one per block:
+
+    <!-- zh --> 中文段落……
+    <!-- en --> English paragraph, even if it quotes a word like 紙.
+
+The ``[zh]`` / ``[en]`` prefix forms are also accepted. Unmarked blocks
+fall back to the legacy heuristic (contains CJK -> zh, else en), which
+misclassifies mixed-language paragraphs, so new content should be marked.
+
+Structured modules (spread / chrono / tiles / price table) are data, not
+code: they are read from content/data.json, keyed by chapter id, e.g.
+{"spread": {"spread": {...}, "chrono": {...}, "tiles": {...},
+            "prices": {...}}}. A chapter renders whichever modules its
+data entry provides, in that order. No chapter id is special-cased.
 """
 import html, json, re, shutil
 from pathlib import Path
@@ -13,10 +25,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 CJK = re.compile(r"[一-鿿]")
+LANG_MARKER = re.compile(r"^\s*(?:<!--\s*(zh|en)\s*-->|\[(zh|en)\])\s*", re.I)
 
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
        "script-src 'self' 'unsafe-inline'; font-src 'self' data:; "
        "connect-src 'self'; base-uri 'self'; frame-ancestors 'none'")
+
+
+def esc(value) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def bilingual(zh, en, tag="span", cls=""):
+    """Element whose text reader.js swaps via data-zh/data-en."""
+    cls_attr = f' class="{cls}"' if cls else ""
+    return (f'<{tag}{cls_attr} data-zh="{esc(zh)}" data-en="{esc(en)}">'
+            f'{esc(zh)}</{tag}>')
 
 
 def parse_md(path: Path):
@@ -31,6 +55,14 @@ def parse_md(path: Path):
     return meta, body.strip()
 
 
+def split_lang(block: str):
+    """Return (lang, text): explicit marker wins, CJK heuristic is fallback."""
+    m = LANG_MARKER.match(block)
+    if m:
+        return (m.group(1) or m.group(2)).lower(), block[m.end():].strip()
+    return ("zh" if CJK.search(block) else "en"), block.strip()
+
+
 def render_block(block: str) -> str:
     block = block.strip()
     if block.startswith("## "):
@@ -43,61 +75,131 @@ def render_block(block: str) -> str:
     return f"<p>{html.escape(block)}</p>"
 
 
-def render_chapter(meta, body):
+def render_prose(blocks, lang):
+    attr = "zh-Hant" if lang == "zh" else "en"
+    inner = "".join(render_block(b) for b in blocks)
+    return f'<div class="prose" lang="{attr}">{inner}</div>'
+
+
+# --- structured modules, rendered purely from content/data.json ---
+
+def render_spread(data: dict) -> str:
+    img = data.get("image", {})
+    if img.get("src"):
+        visual = (f'<img src="{esc(img["src"])}" alt="{esc(img.get("alt_zh", ""))}" '
+                  f'loading="lazy" data-lightbox>')
+    else:
+        visual = esc(img.get("placeholder", "IMAGE"))
+    copy = data.get("copy", {})
+    zh_html = render_prose(copy.get("zh", []), "zh")
+    en_html = render_prose(copy.get("en", []), "en")
+    return f"""<div class="spread">
+<figure class="sp-img"><div class="ph">{visual}</div>
+<figcaption class="caption">{bilingual(img.get('caption_zh', ''), img.get('caption_en', ''))}</figcaption></figure>
+<div class="sp-copy">{zh_html}{en_html}</div>
+</div>"""
+
+
+def render_chrono(data: dict) -> str:
+    items = "".join(
+        f'<li><time>{esc(it.get("time", ""))}</time>'
+        f'{bilingual(it.get("zh", ""), it.get("en", ""))}</li>'
+        for it in data.get("items", []))
+    return f"""<div class="secthead">{bilingual(data.get('kick_zh', ''), data.get('kick_en', ''), 'p', 'kick')}
+{bilingual(data.get('title_zh', ''), data.get('title_en', ''), 'h2')}</div>
+<ol class="chrono">{items}</ol>"""
+
+
+def render_tiles(data: dict) -> str:
+    filters = data.get("filters", [])
+    bar = ""
+    if filters:
+        buttons = "".join(
+            f'<button data-filter="{esc(f.get("tag", "all"))}" '
+            f'aria-pressed="{str(i == 0).lower()}" '
+            f'data-zh="{esc(f.get("zh", ""))}" data-en="{esc(f.get("en", ""))}">'
+            f'{esc(f.get("zh", ""))}</button>'
+            for i, f in enumerate(filters))
+        bar = f'<div class="filterbar">{buttons}</div>'
+    tiles = []
+    for t in data.get("items", []):
+        tags = t.get("tags", [])
+        if isinstance(tags, str):
+            tags = tags.split()
+        if t.get("image"):
+            visual = (f'<img src="{esc(t["image"])}" '
+                      f'alt="{esc(t.get("title_zh", ""))}" loading="lazy">')
+        else:
+            visual = esc(t.get("placeholder", "IMAGE"))
+        tiles.append(
+            f'<article class="tile" data-tags="{esc(" ".join(tags))}">'
+            f'<div class="ph">{visual}</div>'
+            f'{bilingual(t.get("title_zh", ""), t.get("title_en", ""), "h3")}'
+            f'<p class="caption">{esc(t.get("caption", " · ".join(tags)))}</p>'
+            f'</article>')
+    return f'{bar}<div class="tiles">{"".join(tiles)}</div>'
+
+
+def render_prices(data: dict) -> str:
+    head = "".join(f"<th>{esc(c)}</th>" for c in data.get("columns", []))
+    rows = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in data.get("rows", []))
+    caption = bilingual(data.get("caption_zh", ""), data.get("caption_en", ""),
+                         "caption")
+    return (f'<div class="wrap"><table class="price-table">{caption}'
+            f'<tr>{head}</tr>{rows}</table></div>')
+
+
+MODULE_RENDERERS = (("spread", render_spread), ("chrono", render_chrono),
+                    ("tiles", render_tiles), ("prices", render_prices))
+
+
+def render_modules(entry: dict) -> str:
+    return "\n".join(render(entry[key]) for key, render in MODULE_RENDERERS
+                     if isinstance(entry.get(key), dict))
+
+
+def render_chapter(meta, body, modules=None):
     blocks = [b for b in re.split(r"\n\s*\n", body) if b.strip()]
-    zh = [render_block(b) for b in blocks if CJK.search(b)]
-    en = [render_block(b) for b in blocks if not CJK.search(b)]
+    zh, en = [], []
+    for block in blocks:
+        lang, text = split_lang(block)
+        (zh if lang == "zh" else en).append(text)
     cid = meta.get("id", "chapter")
-    extra = ""
-    if cid == "spread":  # demo chrono + tiles + price table modules
-        extra = """
-<div class="secthead"><p class="kick" data-zh="年表示例" data-en="Chronology demo">年表示例</p>
-<h2 data-zh="年表" data-en="Chronology">年表</h2></div>
-<ol class="chrono">
-<li><time>1960</time><span data-zh="示例年份一——換成你的事件。" data-en="Sample year one — replace with your event.">示例年份一——換成你的事件。</span></li>
-<li><time>1965</time><span data-zh="示例年份二。" data-en="Sample year two.">示例年份二。</span></li>
-<li><time>1969</time><span data-zh="示例年份三。" data-en="Sample year three.">示例年份三。</span></li>
-</ol>
-<div class="filterbar">
-<button data-filter="all" aria-pressed="true" data-zh="全部" data-en="All">全部</button>
-<button data-filter="street" aria-pressed="false" data-zh="街景" data-en="Street">街景</button>
-<button data-filter="print" aria-pressed="false" data-zh="印刷品" data-en="Print">印刷品</button>
-</div>
-<div class="tiles">
-<article class="tile" data-tags="street"><div class="ph">IMAGE</div><h3 data-zh="圖磚示例一" data-en="Tile sample one">圖磚示例一</h3><p class="caption">street</p></article>
-<article class="tile" data-tags="print"><div class="ph">IMAGE</div><h3 data-zh="圖磚示例二" data-en="Tile sample two">圖磚示例二</h3><p class="caption">print</p></article>
-<article class="tile" data-tags="street print"><div class="ph">IMAGE</div><h3 data-zh="圖磚示例三" data-en="Tile sample three">圖磚示例三</h3><p class="caption">street · print</p></article>
-</div>
-<div class="wrap"><table class="price-table"><caption data-zh="價格表示例（等寬數字）" data-en="Price table demo (tabular numerals)">價格表示例（等寬數字）</caption>
-<tr><th>Item</th><th>Price</th></tr><tr><td>Sample A</td><td>$ 1.20</td></tr>
-<tr><td>Sample B</td><td>$ 12.00</td></tr></table></div>"""
-    return f"""<section class="page" id="{cid}">
-<div class="secthead"><p class="kick" data-zh="{html.escape(meta.get('kick_zh',''))}" data-en="{html.escape(meta.get('kick_en',''))}">{html.escape(meta.get('kick_zh',''))}</p>
-<h2 data-zh="{html.escape(meta.get('title_zh',''))}" data-en="{html.escape(meta.get('title_en',''))}">{html.escape(meta.get('title_zh',''))}</h2></div>
-<div class="letter prose" lang="zh-Hant">{''.join(zh)}</div>
-<div class="letter prose" lang="en">{''.join(en)}</div>
+    extra = render_modules(modules or {})
+    return f"""<section class="page" id="{esc(cid)}">
+<div class="secthead">{bilingual(meta.get('kick_zh', ''), meta.get('kick_en', ''), 'p', 'kick')}
+{bilingual(meta.get('title_zh', ''), meta.get('title_en', ''), 'h2')}</div>
+<div class="letter">{render_prose(zh, 'zh')}{render_prose(en, 'en')}</div>
 {extra}
 </section>"""
 
 
 def main():
     config = json.loads((ROOT / "content/config.json").read_text(encoding="utf-8"))
+    data_path = ROOT / "content/data.json"
+    data = (json.loads(data_path.read_text(encoding="utf-8"))
+            if data_path.exists() else {})
     chapters, nav = [], []
     for md in sorted((ROOT / "content").glob("chapter-*.md")):
         meta, body = parse_md(md)
-        chapters.append(render_chapter(meta, body))
+        chapters.append(render_chapter(meta, body, data.get(meta.get("id"), {})))
         nav.append(
-            f'<button data-chapter="{meta.get("id")}" '
-            f'data-zh="{html.escape(meta.get("title_zh",""))}" '
-            f'data-en="{html.escape(meta.get("title_en",""))}">'
-            f'{html.escape(meta.get("title_zh",""))}</button>')
+            f'<button data-chapter="{esc(meta.get("id", ""))}" '
+            f'data-zh="{esc(meta.get("title_zh", ""))}" '
+            f'data-en="{esc(meta.get("title_en", ""))}">'
+            f'{esc(meta.get("title_zh", ""))}</button>')
     template = (ROOT / "templates/page.html").read_text(encoding="utf-8")
+    # Escape </ so a config value containing "</script>" cannot break out
+    # of the inline <script> block in templates/page.html.
+    config_json = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
     page = (template
             .replace("{{TITLE}}", html.escape(config["title"]))
             .replace("{{TITLE_ZH}}", html.escape(config["title"]))
             .replace("{{TITLE_EN}}", html.escape(config.get("titleEn", config["title"])))
             .replace("{{DESCRIPTION}}", "A bilingual CJK city-reader template.")
-            .replace("{{CONFIG_JSON}}", json.dumps(config, ensure_ascii=False))
+            .replace("{{CONFIG_JSON}}", config_json)
             .replace("{{CHAPTER_NAV}}", "".join(nav))
             .replace("{{CHAPTERS}}", "\n".join(chapters)))
     if DIST.exists():
