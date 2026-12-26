@@ -30,6 +30,14 @@
                 "Item",
                 "Price"
             ],
+            "columns_en": [
+                "Item",
+                "Price"
+            ],
+            "columns_zh": [
+                "項目",
+                "價格"
+            ],
             "rows": [
                 [
                     "Sample A",
@@ -45,20 +53,28 @@
             "copy": {
                 "en": [
                     "This is the copy column of the spread module. The image stays pinned with sticky positioning on desktop while the text scrolls; on narrow screens the two stack.",
-                    "Image, caption and copy all come from content/data.json — build.py only renders, it hardcodes no sample data."
+                    "Image, caption and copy all come from content/data.json — build.py only renders, it hardcodes no sample data. A new city means new data, not a new template.",
+                    "The rhythm of a spread comes from the speed difference between image and text: the picture stays put while paragraphs pass by, so the eye never has to jump between pages.",
+                    "Put the one image worth lingering on here, and the paragraphs that deserve slow reading in the right column. Chronologies, prices and lists can be interleaved; numerals align in tabular form.",
+                    "A caption should not repeat the copy. Let the caption give source and date, and let the copy tell what the picture cannot — who lived on this street, how high the water rose in the rainy season.",
+                    "This column is deliberately long enough for desktop sticky to actually engage: by the time you reach this paragraph, the left image should still be pinned in the viewport until the spread ends."
                 ],
                 "zh": [
                     "這是 spread 對頁模組的正文欄。左側圖片在桌面端以 sticky 固定，右側文字獨立滾動；窄屏時自動上下堆疊。",
-                    "本模組的圖片、圖注與正文全部來自 content/data.json，build.py 只負責渲染，不寫死任何示例數據。"
+                    "本模組的圖片、圖注與正文全部來自 content/data.json，build.py 只負責渲染，不寫死任何示例數據。換一座城市，只需要換數據，不需要改模板。",
+                    "對頁的節奏來自圖文的速度差：圖停在原地，文字一段段經過。讀者先看見城市的輪廓，再讀它的細節，視線不必在頁面之間跳來跳去。",
+                    "寫作上建議把最值得停留的一張圖放在這裡，把需要慢慢讀的段落排在右欄。年表、價格、清單都可以穿插其中，數字會以等寬字形對齊。",
+                    "圖注不要重複正文。圖注交代來源與年代，正文講圖里看不見的事——誰住在這條街上，雨季時水位漲到哪一級台階。",
+                    "這一欄故意寫得足夠長，讓桌面端的 sticky 效果真正觸發：當你滾到這一段，左圖應該仍然停在視口里，直到對頁結束才一起離開。"
                 ]
             },
             "image": {
-                "alt_en": "Spread sample image",
-                "alt_zh": "對頁示例圖",
+                "alt_en": "Line illustration of a city skyline on paper texture",
+                "alt_zh": "紙紋底色上的城市天際線線條插圖",
                 "caption_en": "Spread sample: image pinned left, copy scrolls right. Point src at your image.",
                 "caption_zh": "對頁示例：左圖固定，右文滾動。把 src 換成你的圖片路徑。",
                 "placeholder": "IMAGE",
-                "src": null
+                "src": "images/spread-city.svg"
             }
         },
         "tiles": {
@@ -81,8 +97,10 @@
             ],
             "items": [
                 {
+                    "alt_en": "Street tile: line illustration of buildings",
+                    "alt_zh": "街景圖磚：樓宇線條插圖",
                     "caption": "street",
-                    "image": null,
+                    "image": "images/tile-street.svg",
                     "placeholder": "IMAGE",
                     "tags": [
                         "street"
@@ -91,8 +109,10 @@
                     "title_zh": "圖磚示例一"
                 },
                 {
+                    "alt_en": "Print tile: newspaper page illustration",
+                    "alt_zh": "印刷品圖磚：報紙版面插圖",
                     "caption": "print",
-                    "image": null,
+                    "image": "images/tile-print.svg",
                     "placeholder": "IMAGE",
                     "tags": [
                         "print"
@@ -101,8 +121,10 @@
                     "title_zh": "圖磚示例二"
                 },
                 {
+                    "alt_en": "City tile: skyline illustration",
+                    "alt_zh": "城市圖磚：天際線插圖",
                     "caption": "street · print",
-                    "image": null,
+                    "image": "images/spread-city.svg",
                     "placeholder": "IMAGE",
                     "tags": [
                         "street",
