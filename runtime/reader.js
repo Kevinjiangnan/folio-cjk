@@ -32,7 +32,12 @@ export function setLang(lang) {
   });
   document.querySelectorAll("[data-alt-zh],[data-alt-en]").forEach((el) => {
     const v = lang === "en" ? el.dataset.altEn : el.dataset.altZh;
-    if (v != null) el.alt = v;
+    if (v != null) {
+      el.alt = v;
+      /* lightbox trigger images expose alt as aria-label; keep it in sync */
+      if (el.getAttribute("role") === "button" || el.hasAttribute("aria-label"))
+        el.setAttribute("aria-label", v);
+    }
   });
   document.querySelectorAll(".lang-toggle button").forEach((b) =>
     b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
