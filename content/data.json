@@ -26,10 +26,6 @@
         "prices": {
             "caption_en": "Price table demo (tabular numerals)",
             "caption_zh": "價格表示例（等寬數字）",
-            "columns": [
-                "Item",
-                "Price"
-            ],
             "columns_en": [
                 "Item",
                 "Price"
