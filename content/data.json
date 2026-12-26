@@ -1,0 +1,117 @@
+{
+    "spread": {
+        "chrono": {
+            "items": [
+                {
+                    "en": "Sample year one — replace with your event.",
+                    "time": "1960",
+                    "zh": "示例年份一——換成你的事件。"
+                },
+                {
+                    "en": "Sample year two.",
+                    "time": "1965",
+                    "zh": "示例年份二。"
+                },
+                {
+                    "en": "Sample year three.",
+                    "time": "1969",
+                    "zh": "示例年份三。"
+                }
+            ],
+            "kick_en": "Chronology demo",
+            "kick_zh": "年表示例",
+            "title_en": "Chronology",
+            "title_zh": "年表"
+        },
+        "prices": {
+            "caption_en": "Price table demo (tabular numerals)",
+            "caption_zh": "價格表示例（等寬數字）",
+            "columns": [
+                "Item",
+                "Price"
+            ],
+            "rows": [
+                [
+                    "Sample A",
+                    "$ 1.20"
+                ],
+                [
+                    "Sample B",
+                    "$ 12.00"
+                ]
+            ]
+        },
+        "spread": {
+            "copy": {
+                "en": [
+                    "This is the copy column of the spread module. The image stays pinned with sticky positioning on desktop while the text scrolls; on narrow screens the two stack.",
+                    "Image, caption and copy all come from content/data.json — build.py only renders, it hardcodes no sample data."
+                ],
+                "zh": [
+                    "這是 spread 對頁模組的正文欄。左側圖片在桌面端以 sticky 固定，右側文字獨立滾動；窄屏時自動上下堆疊。",
+                    "本模組的圖片、圖注與正文全部來自 content/data.json，build.py 只負責渲染，不寫死任何示例數據。"
+                ]
+            },
+            "image": {
+                "alt_en": "Spread sample image",
+                "alt_zh": "對頁示例圖",
+                "caption_en": "Spread sample: image pinned left, copy scrolls right. Point src at your image.",
+                "caption_zh": "對頁示例：左圖固定，右文滾動。把 src 換成你的圖片路徑。",
+                "placeholder": "IMAGE",
+                "src": null
+            }
+        },
+        "tiles": {
+            "filters": [
+                {
+                    "en": "All",
+                    "tag": "all",
+                    "zh": "全部"
+                },
+                {
+                    "en": "Street",
+                    "tag": "street",
+                    "zh": "街景"
+                },
+                {
+                    "en": "Print",
+                    "tag": "print",
+                    "zh": "印刷品"
+                }
+            ],
+            "items": [
+                {
+                    "caption": "street",
+                    "image": null,
+                    "placeholder": "IMAGE",
+                    "tags": [
+                        "street"
+                    ],
+                    "title_en": "Tile sample one",
+                    "title_zh": "圖磚示例一"
+                },
+                {
+                    "caption": "print",
+                    "image": null,
+                    "placeholder": "IMAGE",
+                    "tags": [
+                        "print"
+                    ],
+                    "title_en": "Tile sample two",
+                    "title_zh": "圖磚示例二"
+                },
+                {
+                    "caption": "street · print",
+                    "image": null,
+                    "placeholder": "IMAGE",
+                    "tags": [
+                        "street",
+                        "print"
+                    ],
+                    "title_en": "Tile sample three",
+                    "title_zh": "圖磚示例三"
+                }
+            ]
+        }
+    }
+}
