@@ -17,6 +17,12 @@ async function loadConfig() {
   return DEFAULTS;
 }
 
+/* localStorage may throw (private mode, file://, blocked cookies) */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* ignore */ } },
+};
+
 /* --- bilingual toggle --- */
 export function setLang(lang) {
   document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
@@ -24,12 +30,16 @@ export function setLang(lang) {
     const v = el.dataset[lang];
     if (v != null) el.textContent = v;
   });
+  document.querySelectorAll("[data-alt-zh],[data-alt-en]").forEach((el) => {
+    const v = lang === "en" ? el.dataset.altEn : el.dataset.altZh;
+    if (v != null) el.alt = v;
+  });
   document.querySelectorAll(".lang-toggle button").forEach((b) =>
     b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-  localStorage.setItem("folio-lang", lang);
+  store.set("folio-lang", lang);
 }
 function initLang(cfg) {
-  const saved = localStorage.getItem("folio-lang");
+  const saved = store.get("folio-lang");
   setLang(saved || cfg.lang);
   document.querySelectorAll(".lang-toggle button").forEach((b) =>
     b.addEventListener("click", () => setLang(b.dataset.lang)));
@@ -66,11 +76,15 @@ function initFilter() {
 }
 
 /* --- drawer --- */
+let drawerTrigger = null;
 function closeDrawer() {
-  document.querySelector(".drawer")?.classList.remove("open");
+  const drawer = document.querySelector(".drawer");
+  const wasOpen = drawer?.classList.contains("open");
+  drawer?.classList.remove("open");
   document.querySelector(".scrim")?.classList.remove("open");
   document.querySelector("[data-drawer-open]")
     ?.setAttribute("aria-expanded", "false");
+  if (wasOpen && drawerTrigger) drawerTrigger.focus();
 }
 function initDrawer() {
   const drawer = document.querySelector(".drawer");
@@ -82,9 +96,9 @@ function initDrawer() {
     scrim?.classList.toggle("open", open);
     opener?.setAttribute("aria-expanded", String(open));
   };
-  opener?.addEventListener("click", () => toggle(true));
-  scrim?.addEventListener("click", () => toggle(false));
-  addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
+  opener?.addEventListener("click", () => { drawerTrigger = opener; toggle(true); });
+  scrim?.addEventListener("click", closeDrawer);
+  addEventListener("keydown", (e) => e.key === "Escape" && closeDrawer());
 }
 
 /* --- lightbox with zoom + drag --- */
@@ -93,7 +107,7 @@ function initLightbox() {
   if (!lb) return;
   const img = lb.querySelector("img");
   const cap = lb.querySelector("figcaption");
-  let scale = 1, x = 0, y = 0, drag = null;
+  let scale = 1, x = 0, y = 0, drag = null, trigger = null;
   const apply = () => (img.style.transform = `translate(${x}px,${y}px) scale(${scale})`);
   const open = (src, alt) => {
     img.src = src; img.alt = alt || "";
@@ -101,15 +115,29 @@ function initLightbox() {
     scale = 1; x = y = 0; apply();
     lb.classList.add("open");
   };
-  const close = () => lb.classList.remove("open");
+  const close = () => {
+    if (!lb.classList.contains("open")) return;
+    lb.classList.remove("open");
+    trigger?.focus();
+  };
   /* Bind both explicit [data-lightbox] triggers and plain tile images;
      a Set dedupes an <img data-lightbox> inside a .tile. */
   const triggers = new Set(document.querySelectorAll("[data-lightbox], .tile img"));
-  triggers.forEach((el) =>
-    el.addEventListener("click", () => {
+  triggers.forEach((el) => {
+    const activate = () => {
       const i = el.tagName === "IMG" ? el : el.querySelector("img") || el;
-      if (i.src) open(i.dataset.full || i.src, i.alt);
-    }));
+      if (i.src) { trigger = el; open(i.dataset.full || i.src, i.alt); }
+    };
+    el.addEventListener("click", activate);
+    if (el.tagName === "IMG") {
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      if (el.alt) el.setAttribute("aria-label", el.alt);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
+      });
+    }
+  });
   lb.querySelector(".lb-close")?.addEventListener("click", close);
   lb.addEventListener("click", (e) => e.target === lb && close());
   addEventListener("keydown", (e) => e.key === "Escape" && close());
