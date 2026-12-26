@@ -43,7 +43,10 @@ function initChapters() {
     btns.forEach((b) => b.setAttribute("aria-current", String(b.dataset.chapter === id)));
     history.replaceState(null, "", `#${id}`);
   };
-  btns.forEach((b) => b.addEventListener("click", () => show(b.dataset.chapter)));
+  btns.forEach((b) => b.addEventListener("click", () => {
+    show(b.dataset.chapter);
+    closeDrawer(); /* picking a chapter from the drawer dismisses it */
+  }));
   const fromHash = location.hash.slice(1);
   if (fromHash && document.getElementById(fromHash)) show(fromHash);
   else if (btns[0]) show(btns[0].dataset.chapter);
@@ -63,15 +66,23 @@ function initFilter() {
 }
 
 /* --- drawer --- */
+function closeDrawer() {
+  document.querySelector(".drawer")?.classList.remove("open");
+  document.querySelector(".scrim")?.classList.remove("open");
+  document.querySelector("[data-drawer-open]")
+    ?.setAttribute("aria-expanded", "false");
+}
 function initDrawer() {
   const drawer = document.querySelector(".drawer");
   const scrim = document.querySelector(".scrim");
   if (!drawer) return;
+  const opener = document.querySelector("[data-drawer-open]");
   const toggle = (open) => {
     drawer.classList.toggle("open", open);
     scrim?.classList.toggle("open", open);
+    opener?.setAttribute("aria-expanded", String(open));
   };
-  document.querySelector("[data-drawer-open]")?.addEventListener("click", () => toggle(true));
+  opener?.addEventListener("click", () => toggle(true));
   scrim?.addEventListener("click", () => toggle(false));
   addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
 }
@@ -91,9 +102,12 @@ function initLightbox() {
     lb.classList.add("open");
   };
   const close = () => lb.classList.remove("open");
-  document.querySelectorAll("[data-lightbox]").forEach((el) =>
+  /* Bind both explicit [data-lightbox] triggers and plain tile images;
+     a Set dedupes an <img data-lightbox> inside a .tile. */
+  const triggers = new Set(document.querySelectorAll("[data-lightbox], .tile img"));
+  triggers.forEach((el) =>
     el.addEventListener("click", () => {
-      const i = el.querySelector("img") || el;
+      const i = el.tagName === "IMG" ? el : el.querySelector("img") || el;
       if (i.src) open(i.dataset.full || i.src, i.alt);
     }));
   lb.querySelector(".lb-close")?.addEventListener("click", close);
