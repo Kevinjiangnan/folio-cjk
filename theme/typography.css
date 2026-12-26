@@ -8,10 +8,12 @@ body{font-size:var(--fs-base);line-height:var(--lh-cjk);
   text-justify:inter-character; /* even CJK justification */
   hanging-punctuation:first allow-end}
 @supports (text-spacing-trim:space-all){
-  body{text-spacing-trim:space-all} /* trim full-width punctuation space */
+  body{text-spacing-trim:space-all} /* body: trim full-width punctuation
+    space only. Global "palt" squeezes justified CJK body text, so
+    proportional punctuation is scoped to headings below. */
 }
 @supports (font-feature-settings:"palt"){
-  body{font-feature-settings:"palt" 1} /* proportional punctuation */
+  h1,h2,h3,.display,.secthead h2,.tile h3{font-feature-settings:"palt" 1}
   .halt{font-feature-settings:"halt" 1}
 }
 .prose{max-width:36em;text-align:justify}
@@ -36,3 +38,7 @@ blockquote{margin:var(--s-8) 0;padding-left:var(--s-6);border-left:3px solid var
 /* Bilingual prose: show only the active language block */
 html[lang="en"] .prose[lang="zh-Hant"]{display:none}
 html[lang="zh-Hant"] .prose[lang="en"]{display:none}
+/* Keyboard focus: visible ring, mouse clicks unaffected */
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--blue);outline-offset:3px}
