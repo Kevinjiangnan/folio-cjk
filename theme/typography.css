@@ -1,0 +1,38 @@
+/* CJK typography core.
+   Font pairing: Noto Serif TC (display + body serif) with Noto Sans TC
+   (labels, nav, captions, tables). Load subsets via scripts/subset_fonts.py;
+   fall back to Songti TC / PingFang TC on Apple platforms. Latin inside CJK
+   text inherits the serif stack so numerals and italics sit on the baseline. */
+body{font-size:var(--fs-base);line-height:var(--lh-cjk);
+  line-break:strict;            /* strict kinsoku: no line-start punctuation */
+  text-justify:inter-character; /* even CJK justification */
+  hanging-punctuation:first allow-end}
+@supports (text-spacing-trim:space-all){
+  body{text-spacing-trim:space-all} /* trim full-width punctuation space */
+}
+@supports (font-feature-settings:"palt"){
+  body{font-feature-settings:"palt" 1} /* proportional punctuation */
+  .halt{font-feature-settings:"halt" 1}
+}
+.prose{max-width:36em;text-align:justify}
+.prose p{margin:0 0 var(--s-6)}
+:lang(en) .prose, .prose:lang(en){max-width:62ch;line-height:var(--lh-latin);text-align:left}
+:lang(en){line-break:normal;text-justify:auto}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:var(--lh-tight);margin:0}
+.display{font-size:var(--fs-display);letter-spacing:-.02em} /* negative tracking: display only */
+h1{font-size:var(--fs-3xl)} h2{font-size:var(--fs-2xl)} h3{font-size:var(--fs-xl)}
+/* Chinese headings below 32px get positive tracking, never negative */
+h2,h3,.secthead h2{letter-spacing:.04em}
+.kick,.label,caption,th{font-family:var(--sans);font-size:var(--fs-xs);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted)}
+.caption,.photo-credit{font-family:var(--sans);font-size:var(--fs-sm);
+  line-height:var(--lh-snug);color:var(--ink-muted)}
+/* Chronologies and price tables: tabular figures so columns align */
+.chrono,.price-table,.tbl,.credtbl{font-variant-numeric:tabular-nums lining-nums}
+.chrono time,.price-table td:last-child{font-family:var(--sans);letter-spacing:.02em}
+blockquote{margin:var(--s-8) 0;padding-left:var(--s-6);border-left:3px solid var(--red);
+  font-size:var(--fs-lg);line-height:var(--lh-snug)}
+@media (max-width:640px){h1{font-size:var(--fs-2xl)}h2{font-size:var(--fs-xl)}.prose{max-width:none}}
+/* Bilingual prose: show only the active language block */
+html[lang="en"] .prose[lang="zh-Hant"]{display:none}
+html[lang="zh-Hant"] .prose[lang="en"]{display:none}
