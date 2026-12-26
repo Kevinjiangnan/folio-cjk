@@ -87,6 +87,8 @@ def render_spread(data: dict) -> str:
     img = data.get("image", {})
     if img.get("src"):
         visual = (f'<img src="{esc(img["src"])}" alt="{esc(img.get("alt_zh", ""))}" '
+                  f'data-alt-zh="{esc(img.get("alt_zh", ""))}" '
+                  f'data-alt-en="{esc(img.get("alt_en", ""))}" '
                   f'loading="lazy" data-lightbox>')
     else:
         visual = esc(img.get("placeholder", "IMAGE"))
@@ -128,7 +130,10 @@ def render_tiles(data: dict) -> str:
             tags = tags.split()
         if t.get("image"):
             visual = (f'<img src="{esc(t["image"])}" '
-                      f'alt="{esc(t.get("title_zh", ""))}" loading="lazy">')
+                      f'alt="{esc(t.get("alt_zh", t.get("title_zh", "")))}" '
+                      f'data-alt-zh="{esc(t.get("alt_zh", t.get("title_zh", "")))}" '
+                      f'data-alt-en="{esc(t.get("alt_en", t.get("title_en", "")))}" '
+                      f'loading="lazy">')
         else:
             visual = esc(t.get("placeholder", "IMAGE"))
         tiles.append(
@@ -141,14 +146,18 @@ def render_tiles(data: dict) -> str:
 
 
 def render_prices(data: dict) -> str:
-    head = "".join(f"<th>{esc(c)}</th>" for c in data.get("columns", []))
+    cols_zh = data.get("columns_zh") or data.get("columns", [])
+    cols_en = data.get("columns_en") or data.get("columns", [])
+    head = "".join(
+        f'<th scope="col" data-zh="{esc(zh)}" data-en="{esc(en)}">{esc(zh)}</th>'
+        for zh, en in zip(cols_zh, cols_en))
     rows = "".join(
         "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
         for row in data.get("rows", []))
     caption = bilingual(data.get("caption_zh", ""), data.get("caption_en", ""),
                          "caption")
     return (f'<div class="wrap"><table class="price-table">{caption}'
-            f'<tr>{head}</tr>{rows}</table></div>')
+            f'<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>')
 
 
 MODULE_RENDERERS = (("spread", render_spread), ("chrono", render_chrono),
@@ -208,6 +217,10 @@ def main():
     (DIST / "index.html").write_text(page, encoding="utf-8")
     for d in ("theme", "runtime"):
         shutil.copytree(ROOT / d, DIST / d)
+    images = ROOT / "content/images"
+    if images.is_dir():
+        shutil.copytree(images, DIST / "images",
+                        ignore=shutil.ignore_patterns("originals"))
     (DIST / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     (DIST / "_headers").write_text(f"/*\n  Content-Security-Policy: {CSP}\n  X-Content-Type-Options: nosniff\n", encoding="utf-8")
     print(f"Built {DIST}/index.html ({len(page)} bytes), {len(chapters)} chapters")
