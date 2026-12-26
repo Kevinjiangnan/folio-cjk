@@ -19,7 +19,7 @@
     <button data-lang="zh" aria-pressed="true">中文</button>
     <button data-lang="en" aria-pressed="false">EN</button>
   </div>
-  <button class="btn" data-drawer-open data-zh="目錄" data-en="Contents">目錄</button>
+  <button class="btn" data-drawer-open aria-expanded="false" aria-controls="site-drawer" data-zh="目錄" data-en="Contents">目錄</button>
 </header>
 
 <section class="hero">
@@ -34,7 +34,7 @@
   <span data-zh="folio-cjk · MIT 授權 · 示例文字為原創" data-en="folio-cjk · MIT licensed · sample text is original">folio-cjk · MIT 授權 · 示例文字為原創</span>
 </footer>
 
-<aside class="drawer" aria-label="Contents">
+<aside class="drawer" id="site-drawer" aria-label="Contents">
   <p class="kick" data-zh="目錄" data-en="Contents">目錄</p>
   <nav class="chapnav">{{CHAPTER_NAV}}</nav>
 </aside>
